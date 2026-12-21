@@ -49,6 +49,13 @@ const comp = computed<Component>(() => {
     controlComponent = 'DeviceEstim2bControl';
   } else if (props.device.type === 'airotic') {
     controlComponent = 'DeviceAiroticControl';
+  } else if (props.device.type === 'dgLabCoyote3' || props.device.type === 'dgLabCoyote2') {
+    // From the DG-LAB community integration
+    controlComponent = 'DeviceDgLabCoyoteControl';
+  } else if (props.device.type === 'dgLabOpossum') {
+    controlComponent = 'DeviceDgLabOpossumControl';
+  } else if (props.device.type === 'dgLabCivet') {
+    controlComponent = 'DeviceDgLabCivetControl';
   } else if (props.device.type === 'virtual') {
     controlComponent = '';
     switch (props.device.deviceModel) {

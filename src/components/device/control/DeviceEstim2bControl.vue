@@ -2,14 +2,12 @@
 import { computed } from 'vue';
 import { useRequiredSocketIO } from '@/plugins/vueSocketIOClient';
 import DeviceCommunicator from '@/helper/DeviceCommunicator';
-import DebouncedSlider from '@/components/device/DebouncedSlider.vue';
-import {isIntRangeDeviceAttribute, typedEntries} from '@/utils/utils';
-import type {
-  DeviceEstim2b,
-  PatternDeviceEStim2bAttributes,
-  PowerLevelDeviceEStim2bAttributes
-} from '@/model/devices/estim2b/DeviceEstim2b';
+import CommunityPatternControl from '@/components/device/CommunityPatternControl.vue';
+import LevelBar from '@/components/device/LevelBar.vue';
+import StepSlider from '@/components/device/StepSlider.vue';
+import type { DeviceEstim2b } from '@/model/devices/estim2b/DeviceEstim2b';
 
+// Card of the E-Stim Systems 2B, laid out like the other two-channel e-stim units (DG-LAB Coyote)
 interface Props {
   device: DeviceEstim2b;
 }
@@ -19,18 +17,51 @@ const io = useRequiredSocketIO();
 
 const deviceComm = new DeviceCommunicator(props.device, io);
 
-// Get all slider attributes (powerChannels + patternAttributes) sorted
-const sliderAttributes = computed(() => {
-  const powerChannelAttributes = Object.fromEntries(
-      Object.entries(props.device.attributes).filter(([key]) => key.match(/^channel[AB]Level$/))
-  ) as PowerLevelDeviceEStim2bAttributes;
+const channels = [
+  { key: 'channelALevel', label: 'Channel A' },
+  { key: 'channelBLevel', label: 'Channel B' },
+] as const;
 
-  const patternAttributes = Object.fromEntries(
-      Object.entries(props.device.attributes).filter(([key, value]) => ['pulseFrequency', 'pulsePwm'].indexOf(key) !== -1 && undefined !== value)
-  ) as Required<PatternDeviceEStim2bAttributes>;
+type LevelName = (typeof channels)[number]['key'];
+type SliderName = 'pulseFrequency' | 'pulsePwm';
 
-  return { powerChannelAttributes, patternAttributes };
-});
+const levelOf = (name: LevelName) => props.device.attributes[name].value ?? 0;
+const stopped = computed(() => channels.every((channel) => levelOf(channel.key) === 0));
+
+// A level going up is held back a little so a drag does not flood the device; going down is not
+const pending = new Map<string, number>();
+
+function setLevel(name: LevelName, value: number): void {
+  window.clearTimeout(pending.get(name));
+
+  if (value < levelOf(name)) {
+    deviceComm.setAttribute(name, value);
+    return;
+  }
+
+  pending.set(name, window.setTimeout(() => deviceComm.setAttribute(name, value), 60));
+}
+
+function stop(): void {
+  for (const timer of pending.values()) {
+    window.clearTimeout(timer);
+  }
+  for (const channel of channels) {
+    deviceComm.setAttribute(channel.key, 0);
+  }
+}
+
+// What the current mode lets you tune; the 2B does not offer both for every mode
+const sliders = computed(() => (['pulseFrequency', 'pulsePwm'] as SliderName[])
+  .map((name) => ({ name, attribute: props.device.attributes[name] }))
+  .flatMap(({ name, attribute }) => (attribute === undefined ? [] : [{ name, attribute }])));
+
+const sliderTimers = new Map<string, number>();
+
+function setSlider(name: SliderName, value: number): void {
+  window.clearTimeout(sliderTimers.get(name));
+  sliderTimers.set(name, window.setTimeout(() => deviceComm.setAttribute(name, value), 60));
+}
 
 const batteryIcon = computed(() => {
   switch (props.device.attributes.batteryStatus.value) {
@@ -51,88 +82,126 @@ const batteryIcon = computed(() => {
 </script>
 
 <template>
-  <v-select
-    :model-value="props.device.attributes.mode.value"
-    :items="(props.device.attributes.mode.values || []).map(e => ({ title: e.value, value: e.key }))"
-    label="Mode"
-    hide-details
-    @update:modelValue="value => deviceComm.setAttribute('mode', value)"
-  ></v-select>
+  <div class="estim" data-estim2b>
+    <div class="estim__bars">
+      <LevelBar
+        v-for="channel in channels"
+        :key="channel.key"
+        :label="channel.label"
+        :value="levelOf(channel.key)"
+        :limit="device.attributes[channel.key].max"
+        :max="device.attributes[channel.key].max"
+        :show-limit="false"
+        :data-channel="channel.key"
+        @update:value="(value) => setLevel(channel.key, value)"
+      />
+    </div>
 
-  <!-- Pattern attributes -->
-  <div class="my-4">
-    <dl class="my-2" :key="attr.name" v-for="[key, attr] in typedEntries(sliderAttributes.patternAttributes)">
-      <dt>
-        <label>
-          {{ attr.label ?? attr.name }}
-          <span v-if="isIntRangeDeviceAttribute(attr) && attr.uom"> ({{ attr.uom }})</span>
-        </label>
-      </dt>
-      <dd>
-        <DebouncedSlider
-            v-if="isIntRangeDeviceAttribute(attr)"
-            :model-value="attr.value"
-            @update:model-value="value => deviceComm.setAttribute(key, value)"
-            :attribute="attr"
-            :slider-debounce="50"
-            :input-debounce="100"
+    <div class="estim__side">
+      <v-btn
+        block
+        size="large"
+        color="error"
+        variant="flat"
+        prepend-icon="mdi-stop"
+        :disabled="stopped"
+        data-estim-stop
+        @click="stop"
+      >
+        Stop
+      </v-btn>
+
+      <div class="estim__block mt-4">
+        <v-select
+          :model-value="device.attributes.mode.value"
+          :items="device.attributes.mode.values ?? []"
+          item-title="value"
+          item-value="key"
+          label="Pattern"
+          density="compact"
+          variant="outlined"
+          hide-details
+          class="mb-2"
+          data-estim-mode
+          @update:model-value="(value) => deviceComm.setAttribute('mode', value)"
         />
-      </dd>
-    </dl>
+
+        <StepSlider
+          v-for="slider in sliders"
+          :key="slider.name"
+          :label="slider.attribute.label ?? slider.name"
+          :value="slider.attribute.value ?? slider.attribute.min"
+          :min="slider.attribute.min"
+          :max="slider.attribute.max"
+          :unit="slider.attribute.uom"
+          :data-estim-slider="slider.name"
+          @update:value="(value) => setSlider(slider.name, value)"
+        />
+      </div>
+
+      <CommunityPatternControl :device="device" class="mb-2" />
+
+      <div class="estim__block">
+        <v-switch
+          :model-value="device.attributes.highPowerMode.value"
+          label="High power mode"
+          color="warning"
+          density="compact"
+          hide-details
+          data-estim-high-power
+          @update:model-value="(value) => deviceComm.setAttribute('highPowerMode', value === true)"
+        />
+      </div>
+    </div>
   </div>
 
-  <!-- Power Channels -->
-  <div v-if="Object.keys(sliderAttributes.powerChannelAttributes).length > 0">
-    <v-divider class="my-4" />
-    <dl class="my-2" :key="attr.name" v-for="[key, attr] in typedEntries(sliderAttributes.powerChannelAttributes)">
-      <dt>
-        <label>{{ attr.label ?? attr.name }} <span v-if="attr.uom">({{ attr.uom }})</span></label>
-      </dt>
-      <dd>
-        <DebouncedSlider
-          :model-value="attr.value"
-          @update:model-value="value => deviceComm.setAttribute(key, value)"
-          :attribute="attr"
-          :slider-debounce="50"
-          :input-debounce="100"
-        />
-      </dd>
-    </dl>
-  </div>
-
-  <!-- Other -->
-  <dl class="my-2">
-    <dt>
-      <label>High power mode</label>
-    </dt>
-    <dd>
-      <v-switch
-          :model-value="props.device.attributes.highPowerMode.value"
-          color="primary"
-          :hide-details="true"
-          class="pa-0 ma-0"
-          @update:modelValue="value => deviceComm.setAttribute('highPowerMode', value)"
-      ></v-switch>
-    </dd>
-  </dl>
-
-  <v-divider />
+  <v-divider class="mt-4" />
   <v-footer class="px-0 mt-4 mx-1">
     <v-row align="center" no-gutters>
       <v-col cols="auto">
-        <span v-if="props.device.attributes.channelsJoined.value"><v-icon icon="mdi-link-variant" class="mb-1"/> Channels joined</span>
+        <span v-if="device.attributes.channelsJoined.value"><v-icon icon="mdi-link-variant" class="mb-1" /> Channels joined</span>
       </v-col>
       <v-spacer />
       <v-col cols="auto">
         <v-tooltip location="left">
-          <template #activator="{ props }">
-            <v-icon v-bind="props" :icon="batteryIcon.icon" :color="batteryIcon.color" />
+          <template #activator="{ props: tooltip }">
+            <v-icon v-bind="tooltip" :icon="batteryIcon.icon" :color="batteryIcon.color" data-battery />
           </template>
-          Battery status: {{ props.device.attributes.batteryStatus.value }}
+          Battery status: {{ device.attributes.batteryStatus.value }}
         </v-tooltip>
       </v-col>
     </v-row>
   </v-footer>
 </template>
 
-<style scoped></style>
+<style scoped>
+.estim {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.estim__bars > * {
+  max-width: 80px;
+}
+
+.estim__bars {
+  display: flex;
+  gap: 12px;
+  /* Centred when the side panel has dropped under them */
+  flex: 1 0 150px;
+  justify-content: center;
+}
+
+.estim__side {
+  /* Next to the bars when there is room, under them on a narrow card */
+  flex: 1 1 170px;
+  min-width: 0;
+}
+
+.estim__block {
+  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  padding-top: 12px;
+  margin-bottom: 8px;
+}
+</style>

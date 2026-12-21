@@ -5,18 +5,21 @@ import { useAppStore } from '@/stores/app';
 import { storeToRefs } from 'pinia';
 import type * as monaco from 'monaco-editor/esm/vs/editor/editor.api';
 import {useBackendStore} from '@/stores/backend';
+import { useRoute } from 'vue-router';
+import SystemHealth from '@/components/settings/SystemHealth.vue';
 
 // Load Monaco Editor asynchronously for performance reasons
 const MonacoEditor = defineAsyncComponent(() => import('monaco-editor-vue3'));
 
-const tab = ref('tab-ui');
+// Lets other pages link straight to the server tab with ?tab=server
+const tab = ref(useRoute().query.tab === 'server' ? 'tab-server' : 'tab-ui');
 
 const validUserInterfaceFrom = ref(false);
 
 const settingsStore = useSettingsStore();
 const appStore = useAppStore();
 const backendStore = useBackendStore();
-const { theme, serverSettings, validationErrors } = storeToRefs(settingsStore);
+const { theme, themePreference, serverSettings, validationErrors } = storeToRefs(settingsStore);
 
 let resizeHandler: (() => void) | null = null;
 let editorInstance: monaco.editor.IStandaloneCodeEditor | null = null;
@@ -106,50 +109,59 @@ function clearBackendUrl(): void {
             <v-divider class="my-4" />
             <v-row class="align-center">
               <v-col cols="12" sm="2" class="pb-0 pb-md-4">
-                <label for="dark-mode">
-                  <strong>Dark Mode</strong>
-                  <div class="text-caption text-grey">Enable dark theme UI</div>
+                <label id="theme-label">
+                  <strong>Theme</strong>
+                  <div class="text-caption text-grey">Auto follows this device's own setting</div>
                 </label>
               </v-col>
               <v-col cols="12" sm="10">
-                <v-switch
-                    id="dark-mode"
+                <v-btn-toggle
+                    v-model="themePreference"
+                    aria-labelledby="theme-label"
                     color="primary"
-                    hide-details
-                    v-model="theme"
-                    false-value="light"
-                    true-value="dark"
-                    :label="`${'dark' === theme ? 'on' : 'off'}`"
-                ></v-switch>
+                    variant="outlined"
+                    density="comfortable"
+                    mandatory
+                >
+                  <v-btn value="dark" prepend-icon="mdi-weather-night">Dark</v-btn>
+                  <v-btn value="light" prepend-icon="mdi-white-balance-sunny">Light</v-btn>
+                  <v-btn value="auto" prepend-icon="mdi-theme-light-dark">Auto</v-btn>
+                </v-btn-toggle>
               </v-col>
             </v-row>
 
             <v-divider class="my-4" />
-
-            <v-row class="align-center">
-              <v-col cols="12" sm="2" class="pb-0 pb-md-4">
-                <label for="backend-url">
-                  <strong>Server URL</strong>
-                  <div class="text-caption text-grey">Where to connect</div>
-                </label>
-              </v-col>
-              <v-col cols="12" sm="10" class="d-flex align-center">
-                <v-text-field
-                    id="backend-url"
-                    v-model="backendStore.backendUrl"
-                    hide-details
-                    readonly
-                    disabled
-                ></v-text-field>
-                <v-btn color="primary" class="ml-4" @click="clearBackendUrl">Change</v-btn>
-              </v-col>
-            </v-row>
-
-            <v-divider class="my-4"  />
           </v-form>
         </v-window-item>
 
         <v-window-item value="tab-server">
+          <h3 class="text-h6 mb-3">Connection</h3>
+          <v-row class="align-center">
+            <v-col cols="12" sm="2" class="pb-0 pb-md-4">
+              <label for="backend-url">
+                <strong>Server URL</strong>
+                <div class="text-caption text-grey">The server this browser connects to</div>
+              </label>
+            </v-col>
+            <v-col cols="12" sm="10" class="d-flex align-center">
+              <v-text-field
+                  id="backend-url"
+                  v-model="backendStore.backendUrl"
+                  hide-details
+                  readonly
+                  disabled
+              ></v-text-field>
+              <v-btn color="primary" class="ml-4" @click="clearBackendUrl">Change</v-btn>
+            </v-col>
+          </v-row>
+
+          <h3 class="text-h6 mt-8 mb-1">Health</h3>
+          <p class="text-body-2 text-medium-emphasis mb-4">
+            The machine running the SlvCtrl+ server, not the device you are looking at this page on.
+          </p>
+          <SystemHealth class="mb-8" />
+
+          <h3 class="text-h6 mb-3">Configuration file</h3>
           <v-alert type="warning" variant="tonal">
             Be cautious! Messing with the server settings can lead to an unusable device.
           </v-alert>

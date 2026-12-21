@@ -45,12 +45,17 @@ const router = createRouter({
       },
     },
     {
-      path: '/health',
-      name: 'health',
+      path: '/integrations',
+      name: 'integrations',
       components: {
-        default: () => import('../views/SystemHealthView.vue'),
+        default: () => import('../views/IntegrationsView.vue'),
         layout: LayoutWithMenu,
       },
+    },
+    {
+      path: '/health',
+      // System health now lives in the server settings; keep old links working
+      redirect: { name: 'serverSettings', query: { tab: 'server' } },
     },
     {
       path: '/settings',

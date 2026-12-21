@@ -8,12 +8,15 @@ interface Props {
   disabled?: boolean;
   sliderDebounce?: number;
   inputDebounce?: number;
+  // Unit shown after the number, such as "%"
+  suffix?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   disabled: false,
   sliderDebounce: 50,
-  inputDebounce: 100
+  inputDebounce: 100,
+  suffix: undefined,
 });
 
 const emit = defineEmits<{
@@ -88,6 +91,7 @@ const handleEnd = (): void => {
           density="compact"
           variant="outlined"
           type="number"
+          :suffix="suffix"
           class="slider-range-input"
           :disabled="disabled"
       ></v-text-field>

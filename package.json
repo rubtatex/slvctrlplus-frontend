@@ -15,6 +15,7 @@
     "@mdi/font": "^7.4.47",
     "@vueuse/components": "^13.4.0",
     "@vueuse/core": "^13.4.0",
+    "blockly": "^13.5.1",
     "chart.js": "^3.8.0",
     "chartjs-adapter-luxon": "^1.1.0",
     "chartjs-plugin-streaming": "^2.0.0",

@@ -22,9 +22,9 @@ const menuItems = [
     icon: 'mdi-devices',
   },
   {
-    title: 'System health',
-    to: '/health',
-    icon: 'mdi-heart',
+    title: 'Integrations',
+    to: '/integrations',
+    icon: 'mdi-puzzle',
   },
   {
     title: 'Settings',
