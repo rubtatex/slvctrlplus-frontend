@@ -6,12 +6,15 @@
 import { computed, defineAsyncComponent } from 'vue';
 import type { Component } from 'vue';
 import type Device from '@/model/devices/Device';
+import { useDeviceCardsStore } from '@/stores/deviceCards';
 
 interface Props {
   device: Device;
 }
 
 const props = defineProps<Props>();
+const cards = useDeviceCardsStore();
+void cards.load();
 
 const componentMap = import.meta.glob('./control/**/*.vue');
 
@@ -49,13 +52,6 @@ const comp = computed<Component>(() => {
     controlComponent = 'DeviceEstim2bControl';
   } else if (props.device.type === 'airotic') {
     controlComponent = 'DeviceAiroticControl';
-  } else if (props.device.type === 'dgLabCoyote3' || props.device.type === 'dgLabCoyote2') {
-    // From the DG-LAB community integration
-    controlComponent = 'DeviceDgLabCoyoteControl';
-  } else if (props.device.type === 'dgLabOpossum') {
-    controlComponent = 'DeviceDgLabOpossumControl';
-  } else if (props.device.type === 'dgLabCivet') {
-    controlComponent = 'DeviceDgLabCivetControl';
   } else if (props.device.type === 'virtual') {
     controlComponent = '';
     switch (props.device.deviceModel) {
@@ -74,6 +70,9 @@ const comp = computed<Component>(() => {
       default:
         controlComponent = 'GenericDeviceControl';
     }
+  } else if (cards.cardOf(props.device.type) !== undefined) {
+    // A device of an integration installed on the server, which describes its own card
+    controlComponent = 'DescribedDeviceControl';
   } else {
     console.log(
       `Cannot find control component for device of type ${props.device.type}, fall back to generic device control`

@@ -3,29 +3,13 @@ import { computed } from 'vue';
 
 // A small picture of a pulse pattern: one bar per 0.1 s step, as tall as the step is strong.
 // With "playing", a marker runs over it at the real speed of the pattern.
-const props = withDefaults(defineProps<{ name: string; playing?: boolean }>(), { playing: false });
-
-const WAVE_STEPS = 20;
-const RAMP_STEPS = 30;
-
-// The same shapes as the DG-LAB integration plays (its src/patterns.js)
-const SHAPES: Record<string, number[]> = {
-  'No pattern': new Array<number>(12).fill(100),
-  Breathing: [0, 20, 40, 60, 80, 100, 100, 100, 0, 0, 0, 0],
-  Tide: [0, 16, 33, 50, 66, 83, 100, 92, 84, 76, 68, 0, 16, 33, 50, 66, 83, 100, 92, 84, 76, 68, 0],
-  Pulse: [100, 100, 100, 100, 100, 0, 0, 0, 0, 0],
-  Wave: Array.from({ length: WAVE_STEPS }, (_, i) => Math.round(60 - 40 * Math.cos((2 * Math.PI * i) / WAVE_STEPS))),
-  Ramp: [
-    ...Array.from({ length: RAMP_STEPS }, (_, i) => Math.round(((i + 1) / RAMP_STEPS) * 100)),
-    ...new Array<number>(10).fill(0),
-  ],
-};
+const props = withDefaults(defineProps<{ levels: number[]; playing?: boolean }>(), { playing: false });
 
 const WIDTH = 64;
 const HEIGHT = 20;
 const STEP_SECONDS = 0.1;
 
-const levels = computed(() => SHAPES[props.name] ?? null);
+const levels = computed(() => (props.levels.length > 0 ? props.levels.map((level) => Math.max(0, Math.min(100, level))) : null));
 const bars = computed(() => {
   const shape = levels.value ?? [];
   const step = WIDTH / shape.length;
@@ -38,7 +22,7 @@ const bars = computed(() => {
   });
 });
 // A steady pulse has nothing to run over
-const animated = computed(() => props.playing && props.name !== 'No pattern' && levels.value !== null);
+const animated = computed(() => props.playing && levels.value !== null && levels.value.some((level) => level !== levels.value![0]));
 const duration = computed(() => `${(levels.value?.length ?? 1) * STEP_SECONDS}s`);
 </script>
 
@@ -50,7 +34,7 @@ const duration = computed(() => `${(levels.value?.length ?? 1) * STEP_SECONDS}s`
     :width="WIDTH"
     :height="HEIGHT"
     aria-hidden="true"
-    :data-pattern-preview="name"
+    data-pattern-preview
   >
     <rect
       v-for="(bar, index) in bars"

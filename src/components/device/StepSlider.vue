@@ -7,9 +7,11 @@ interface Props {
   max: number;
   unit?: string;
   disabled?: boolean;
+  // Shown in place of the value, to say why the slider is disabled for instance
+  note?: string;
 }
 
-const props = withDefaults(defineProps<Props>(), { unit: '', disabled: false });
+const props = withDefaults(defineProps<Props>(), { unit: '', disabled: false, note: '' });
 const emit = defineEmits<{ 'update:value': [value: number] }>();
 
 function set(value: number): void {
@@ -25,7 +27,7 @@ function set(value: number): void {
   <div>
     <div class="text-body-2">
       {{ label }}
-      <span class="text-medium-emphasis">({{ value }}{{ unit === '' ? '' : ` ${unit}` }})</span>
+      <span class="text-medium-emphasis">({{ note !== '' ? note : `${value}${unit === '' ? '' : ` ${unit}`}` }})</span>
     </div>
     <v-slider
       :model-value="value"

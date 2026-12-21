@@ -24,12 +24,10 @@ They need the matching server branch: several pages call routes the upstream ser
 - A device shows the name given to it under Devices.
 - New cards with a shared layout for e-stim units: vertical level bars (drag, + and −, keyboard), a stop or pause button, settings below.
   - **E-Stim Systems 2B**: level bars, Stop, the mode as "Pattern", Pulse Feel and Pulse PWM, high power mode, battery.
-  - **DG-LAB Coyote 2.0 / 3.0**: level bars with a limit that can be unlocked, Pause, per channel a Standard / Shock mode, built-in patterns with an animated preview, frequency.
-  - **DG-LAB Civet**: pressure, pressure range, pressure and arousal meters.
-  - **DG-LAB Opossum**: two level bars, Stop, Pause, vibration.
-- **Community patterns** on the Coyote, 2B and Opossum cards, when the xtoys.app patterns integration is installed on the server: a list with search, sorting and a picture of each pattern, what is playing with its progress, and why a pattern stopped by itself.
+- **Cards described by integrations**: an integration installed on the server says in its manifest what the card of each of its devices holds (level bars with limits, buttons, drop-downs with pictures, sliders, meters, readings, conditions), and the app draws it with its own blocks. No device of an integration is known to the app any more: the DG-LAB cards (Coyote, Civet, Opossum), first written here, are now described by the DG-LAB integration (0.2.0 or later). Format in `docs/device-cards.md`.
+- **Community patterns** on the 2B card and on described cards of supported devices, when the xtoys.app patterns integration is installed on the server: a list with search, sorting and a picture of each pattern, what is playing with its progress, and why a pattern stopped by itself.
 - Buttplug.io devices: sliders in percent with readable names, battery shown like on the other cards.
-- Devices that only measure (DG-LAB Pawprint) are not shown here.
+- Devices whose integration marks them as having nothing to drive are not shown here.
 
 ### Devices page
 
@@ -48,5 +46,5 @@ They need the matching server branch: several pages call routes the upstream ser
 
 ### Not verified
 
-- DG-LAB cards were built on simulated devices. A real Coyote 3.0 connects; its controls have not been tried on it yet.
+- Described cards were checked with the simulated devices of the DG-LAB integration, not on real hardware.
 - The 2B card was tried on a real 2B for community patterns only.
