@@ -16,7 +16,9 @@ They need the matching server branch: several pages call routes the upstream ser
 
 ### Automations
 
-- A block editor (Blockly) to build an automation by drag and drop, next to the code editor. It covers the functions scripts can use.
+- A rule editor (when / only if / then), usable on a phone: pick a device, an action and its settings in lists. The actions come from the devices, those of integrations included. Values can be random or follow a reading, changes can be gradual, and steps can wait, repeat or depend on a condition.
+- New automations are rules, or code. Those made with the block editor (Blockly) still open and run in it, but new ones cannot be created.
+- The reason is shown when an automation cannot run.
 
 ### Mission Control
 
@@ -38,6 +40,11 @@ They need the matching server branch: several pages call routes the upstream ser
 
 - Tabs: user interface, server (server URL, system health, which moved here from its own page).
 - Theme: light, dark or automatic.
+
+### Raspberry Pi
+
+- `VITE_BACKEND_PORT`, given when building, makes the app look for the server on the host it was opened on, so the first visit does not ask for an address. The Raspberry Pi installation script uses it.
+- The Integrations page gives the command to run when the server is not allowed to use Bluetooth.
 
 ### Other
 
