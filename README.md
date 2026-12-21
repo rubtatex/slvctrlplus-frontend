@@ -7,7 +7,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Vite](https://img.shields.io/badge/Vite-dev%20server-646cff?logo=vite&logoColor=white)](https://vitejs.dev)
 
-[Features](#features) · [Quick start](#quick-start) · [Integrations](#cards-described-by-integrations) · [Development](#development) · [Changelog](CHANGELOG.md)
+[Features](#features) · [Quick start](#quick-start) · [Integrations](#cards-described-by-integrations) · [Development](#development) · **[Documentation](https://github.com/rubtatex/slvctrlplus-doc)** · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -103,6 +103,11 @@ Also: light, dark or automatic theme, and the health of the server machine under
 
 ## Quick start
 
+**On a Raspberry Pi**, one script installs the server and this interface together: see the
+**[installation page](https://github.com/rubtatex/slvctrlplus-doc/blob/main/setup/raspberry-pi.md)**.
+
+To run it from the source:
+
 You need a running [SlvCtrl+ server](https://github.com/rubtatex/slvctrlplus-server)
 (it listens on `http://localhost:1337` by default).
 
@@ -149,7 +154,7 @@ this app draws them like the rest of its cards, in both themes.
 
 Level bars, buttons, drop-downs with pictures, sliders, ranges, meters, readings, notes, rows,
 groups and conditions are available. The full format is in
-**[docs/device-cards.md](docs/device-cards.md)** for now; it will move to the documentation site.
+**[Cards described by an integration](https://github.com/rubtatex/slvctrlplus-doc/blob/main/integrations/device-cards.md)**.
 
 The [DG-LAB integration](https://github.com/rubtatex/slvctrlplus-integration-dglab) is an
 example: the Coyote, Civet and Opossum cards in the screenshots come from its manifest.
