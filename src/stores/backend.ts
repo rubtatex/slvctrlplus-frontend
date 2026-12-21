@@ -12,10 +12,19 @@ export const useBackendStore = defineStore('backend', () => {
     const historyLocalStoreName = 'backendHistory';
     const backendUrlLocalStoreName = 'backendUrl';
 
+    // A front end built with VITE_BACKEND_PORT is served by the machine that also runs the
+    // server (a Raspberry Pi, say): it then finds the server on its own host, with no question
+    // asked on the first visit. The address can still be changed in the settings.
+    const backendOnSameHost = (): string => {
+        const port = String(import.meta.env.VITE_BACKEND_PORT ?? '').trim();
+
+        return /^\d{1,5}$/.test(port) ? `${window.location.protocol}//${window.location.hostname}:${port}` : '';
+    };
+
     try {
-        backendUrl.value = localStorage.getItem(backendUrlLocalStoreName) || '';
+        backendUrl.value = localStorage.getItem(backendUrlLocalStoreName) || backendOnSameHost();
     } catch {
-        backendUrl.value = '';
+        backendUrl.value = backendOnSameHost();
     }
 
     try {

@@ -533,7 +533,9 @@ function bluetoothProblem(entry: IntegrationEntry): string | null {
     case 'poweredOff':
       return 'Bluetooth is turned off on the machine running the server. Turn it on, no restart needed.';
     case 'unauthorized':
-      return 'The server is not allowed to use Bluetooth. On Linux and Raspberry Pi, give Node the cap_net_raw capability (or run the server as root), then restart it.';
+      return 'The server is not allowed to use Bluetooth. On Linux and Raspberry Pi, run: sudo setcap cap_net_raw+eip $(readlink -f $(which node)) then restart the server.';
+    case 'unresponsive':
+      return 'Bluetooth gives the server no answer, so nothing will be found. On Linux and Raspberry Pi this usually means Node is not allowed to use it. Run: sudo setcap cap_net_raw+eip $(readlink -f $(which node)) then restart the server. Bluetooth may also be blocked (sudo rfkill unblock bluetooth) or missing.';
     case 'unsupported':
       return 'No usable Bluetooth Low Energy adapter was found on the machine running the server.';
     default:
@@ -1059,7 +1061,7 @@ const requiredRule = (value: unknown) => (value !== '' && value !== null && valu
     </div>
     <v-row v-show="!section.collapsible || showConnections">
       <template v-for="card in section.cards" :key="card.key">
-        <v-col v-for="device in card.devices" :key="card.key" cols="12" md="6" lg="4" xl="3">
+        <v-col v-for="device in card.devices" :key="`${card.key}:${device.id}`" cols="12" md="6" lg="4" xl="3">
           <v-card class="d-flex flex-column fill-height" :data-device="device.id">
             <v-card-item>
               <template #prepend>
@@ -1069,7 +1071,7 @@ const requiredRule = (value: unknown) => (value !== '' && value !== null && valu
                 </v-avatar>
               </template>
               <v-card-title>{{ device.name }}</v-card-title>
-              <v-card-subtitle style="opacity: 1">
+              <v-card-subtitle style="opacity: 1; white-space: normal">
                 <span class="text-medium-emphasis">
                   {{ device.maker }}
                   <template v-for="connection in connectionsOf(device)" :key="connection">
@@ -1212,7 +1214,7 @@ const requiredRule = (value: unknown) => (value !== '' && value !== null && valu
             </v-card-actions>
           </v-card>
         </v-col>
-        <v-col v-for="entry in card.entries" :key="card.key" cols="12" md="6" lg="4" xl="3">
+        <v-col v-for="entry in card.entries" :key="`${card.key}:${entry.type}`" cols="12" md="6" lg="4" xl="3">
           <v-card class="d-flex flex-column fill-height" :data-integration="entry.type">
             <v-card-item>
               <template #prepend>
