@@ -4,6 +4,8 @@ import { storeToRefs } from 'pinia';
 import {computed, defineAsyncComponent, ref, watch} from 'vue';
 import { hasBlocks, stripBlocks } from '@/automation/blocks/codec';
 import { useAppStore } from '@/stores/app';
+import { parseRules } from '@/automation/rules/model';
+import RuleEditor from '@/components/automation/RuleEditor.vue';
 import CreateForm from '@/components/automation/CreateForm.vue';
 import type AutomationScript from '@/model/AutomationScript';
 import LogViewer from '@/components/automation/LogViewer.vue';
@@ -45,14 +47,14 @@ async function runScript(): Promise<void> {
     automationStore
       .runScript()
       .then(() => {
-        appStore.displaySnackbar(`Script execution started`);
+        appStore.displaySnackbar(`Automation started`);
       })
       .catch((e: Error) => appStore.displaySnackbar(`${e.message}`, 'red'));
   } else {
     automationStore
       .stopScript()
       .then(() => {
-        appStore.displaySnackbar(`Script execution stopped`);
+        appStore.displaySnackbar(`Automation stopped`);
       })
       .catch((e: Error) => appStore.displaySnackbar(`${e.message}`, 'red'));
   }
@@ -69,7 +71,7 @@ async function saveScript(): Promise<void> {
 
   automationStore
     .saveScript()
-    .then(() => appStore.displaySnackbar(`Automation script "${currentScriptName.value}" saved`))
+    .then(() => appStore.displaySnackbar(`Automation "${currentScriptName.value}" saved`))
     .catch((e: Error) => appStore.displaySnackbar(`${e.message}`, 'red'));
 }
 
@@ -114,42 +116,24 @@ const selectOptions = computed(() =>
   automationStore.scriptList.map((file: AutomationScript) => file.fileName)
 );
 
-// ---- Blocks or code ----
+// ---- Rules, blocks or code ----
 
-type EditorMode = 'blocks' | 'code';
+type EditorMode = 'rules' | 'blocks' | 'code';
 
+const isRules = computed(() => parseRules(currentCode.value) !== null);
+// Made with the block editor that came before rules: still opened with it
 const isBlockScript = computed(() => hasBlocks(currentCode.value));
 
-// Scripts written by hand open as code; block automations and untouched new ones open as blocks
 function preferredMode(): EditorMode {
-  return isBlockScript.value || currentCode.value === automationStore.getDefaultCode() ? 'blocks' : 'code';
+  if (isRules.value) return 'rules';
+
+  return isBlockScript.value ? 'blocks' : 'code';
 }
 
 const mode = ref<EditorMode>(preferredMode());
-const showReplaceDialog = ref(false);
 const showConvertDialog = ref(false);
 
-// A newly created script only gets its name once it is saved
-watch(currentScriptName, () => { mode.value = preferredMode(); });
-
-function requestMode(newMode: EditorMode): void {
-  if (newMode === mode.value) {
-    return;
-  }
-
-  // Opening hand-written code as blocks would replace it with new, empty blocks
-  if (newMode === 'blocks' && preferredMode() === 'code') {
-    showReplaceDialog.value = true;
-    return;
-  }
-
-  mode.value = newMode;
-}
-
-function replaceWithBlocks(): void {
-  showReplaceDialog.value = false;
-  mode.value = 'blocks';
-}
+watch([currentScriptName, isRules], () => { mode.value = preferredMode(); });
 
 function convertToCode(): void {
   currentCode.value = stripBlocks(currentCode.value);
@@ -173,6 +157,9 @@ const itemKeyDelete = ref('');
             :items="selectOptions"
             v-model="currentScriptName"
             @update:modelValue="changeScript"
+            label="Automation"
+            placeholder="Not saved yet"
+            persistent-placeholder
             :hide-details="true"
             density="compact"
             :disabled="scriptRunning"
@@ -190,14 +177,14 @@ const itemKeyDelete = ref('');
           </v-select>
 
           <v-btn-toggle
-            :model-value="mode"
+            v-if="isBlockScript"
+            v-model="mode"
             class="ml-3"
             density="compact"
             color="primary"
             variant="outlined"
             mandatory
             :disabled="scriptRunning"
-            @update:model-value="requestMode"
           >
             <v-btn value="blocks" prepend-icon="mdi-puzzle">Blocks</v-btn>
             <v-btn value="code" prepend-icon="mdi-code-braces">Code</v-btn>
@@ -217,8 +204,13 @@ const itemKeyDelete = ref('');
     </v-row>
     <v-row class="flex-grow-1 w-100">
       <v-col cols="12">
+        <RuleEditor
+          v-if="mode === 'rules'"
+          v-model:code="currentCode"
+          :readOnly="scriptRunning"
+        ></RuleEditor>
         <BlockEditor
-          v-if="mode === 'blocks'"
+          v-else-if="mode === 'blocks'"
           v-model:code="currentCode"
           :readOnly="scriptRunning"
         ></BlockEditor>
@@ -272,9 +264,9 @@ const itemKeyDelete = ref('');
 
   <v-dialog v-model="showDeleteDialog" persistent>
     <v-card>
-      <v-card-title class="text-h5"> Delete script </v-card-title>
+      <v-card-title class="text-h5"> Delete automation </v-card-title>
       <v-card-text
-        >Are you sure you want to delete script <b>{{ itemKeyDelete }}</b
+        >Are you sure you want to delete <b>{{ itemKeyDelete }}</b
         >?</v-card-text
       >
       <v-card-actions>
@@ -285,21 +277,6 @@ const itemKeyDelete = ref('');
         <v-btn color="primary" variant="text" @click="deleteScript">
           Delete
         </v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
-
-  <v-dialog v-model="showReplaceDialog" max-width="480">
-    <v-card>
-      <v-card-title class="text-h5">Replace this code with blocks?</v-card-title>
-      <v-card-text>
-        This script was written as code and cannot be turned into blocks.
-        Switching starts a new, empty block automation in its place. Nothing is lost until you save.
-      </v-card-text>
-      <v-card-actions>
-        <v-spacer></v-spacer>
-        <v-btn color="grey" variant="text" @click="showReplaceDialog = false">Cancel</v-btn>
-        <v-btn color="primary" variant="text" @click="replaceWithBlocks">Start with blocks</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>

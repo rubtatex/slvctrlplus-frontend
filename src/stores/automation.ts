@@ -2,6 +2,9 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import type AutomationScript from '../model/AutomationScript';
 import {apiFetch} from '@/utils/apiFetch';
+import { emptyRules } from '@/automation/rules/model';
+
+export type AutomationKind = 'rules' | 'code';
 
 const defaultCode = `// To access any device you can use the global variable "devices" -> devices.getById("{device uuid}")
 
@@ -36,7 +39,7 @@ export const useAutomationStore = defineStore('automation', () => {
     // State
     const scripts = ref<AutomationScript[]>([]);
     const currentScriptName = ref<string | null>(null);
-    const currentCode = ref<string>(defaultCode);
+    const currentCode = ref<string>(emptyRules());
     const scriptRunning = ref(false);
     const runningSince = ref<Date | null>(null);
     const logMessages = ref<string[]>([]);
@@ -106,15 +109,19 @@ export const useAutomationStore = defineStore('automation', () => {
     }
 
     async function runScript(): Promise<void> {
+        // Before asking: the first lines can arrive ahead of the answer
+        logMessages.value = [];
+
         const response = await apiFetch(`/automation/run`, {
             headers: { 'Content-Type': 'text/plain' },
             method: 'POST',
             body: currentCode.value,
         });
         if (response.status !== 200) {
-            throw new Error(`Could not run script: ${response.statusText}`);
+            // 400 comes with what to fix, in words meant for the user
+            const reason = response.status === 400 ? await response.text() : '';
+            throw new Error(reason || `Could not run script: ${response.statusText}`);
         }
-        logMessages.value = [];
         scriptRunning.value = true;
 
         const data = await response.json();
@@ -130,8 +137,8 @@ export const useAutomationStore = defineStore('automation', () => {
         scriptRunning.value = false;
     }
 
-    function getDefaultCode(): string {
-        return defaultCode;
+    function getDefaultCode(kind: AutomationKind = 'rules'): string {
+        return kind === 'rules' ? emptyRules() : defaultCode;
     }
 
     return {

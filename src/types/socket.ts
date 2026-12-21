@@ -41,6 +41,8 @@ export interface ServerToClientEvents {
   deviceRefreshed: (device: Device) => void;
   deviceNotification: (device: Device, notification: DeviceNotification) => void;
   automationConsoleLog: (data: string) => void;
+  automationScriptStarted: () => void;
+  automationScriptStopped: () => void;
   settingsChanged: () => void;
   healthMetrics: (data: SystemInfo) => void;
 }

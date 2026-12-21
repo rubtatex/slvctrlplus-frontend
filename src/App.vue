@@ -70,6 +70,9 @@ if (backendStore.backendUrl) {
       automationStore.logMessages.shift();
     }
   });
+  // An automation can stop by itself, or be started and stopped from another browser
+  io?.on('automationScriptStarted', () => automationStore.init());
+  io?.on('automationScriptStopped', () => automationStore.init());
   io?.on('settingsChanged', async () => {
     await settingsStore.getServerSettings()
   });

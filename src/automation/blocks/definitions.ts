@@ -10,10 +10,14 @@ export type AttributeOption = { name: string; label: string };
  * Live data and UI hooks the blocks need. The block editor component fills this in,
  * so that dropdowns always list the devices and attributes currently known.
  */
-export const blockContext = {
-  devices: (): DeviceOption[] => [],
-  attributes: (_deviceId: string | null): AttributeOption[] => [],
-  editCode: (_code: string, _done: (code: string) => void): void => {},
+export const blockContext: {
+  devices: () => DeviceOption[];
+  attributes: (deviceId: string | null) => AttributeOption[];
+  editCode: (code: string, done: (code: string) => void) => void;
+} = {
+  devices: () => [],
+  attributes: () => [],
+  editCode: () => {},
 };
 
 export const EVENT_DEVICE = '__event__';
