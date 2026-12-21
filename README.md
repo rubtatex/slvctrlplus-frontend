@@ -189,16 +189,15 @@ simulated devices, and the E-Stim 2B card on a real 2B for community patterns on
 
 ## Documentation
 
-The user and developer documentation is kept in a repository of its own, published as a site.
-Until the pages about this fork are there, what is specific to it is in this README and in the
-[changelog](CHANGELOG.md); the documentation of the original project is at
-[SlvCtrlPlus/doc](https://github.com/SlvCtrlPlus/doc).
+Installing, setting up devices, automations, integrations and the server API:
+**[slvctrlplus-doc](https://github.com/rubtatex/slvctrlplus-doc)**. What changed in this fork is in the
+[changelog](CHANGELOG.md).
 
 ## Related
 
 - [slvctrlplus-server](https://github.com/rubtatex/slvctrlplus-server): the server this interface talks to
 - [slvctrlplus-integration-dglab](https://github.com/rubtatex/slvctrlplus-integration-dglab): DG-LAB devices, as a community integration
-- [SlvCtrlPlus](https://github.com/SlvCtrlPlus): the original project and its [documentation](https://github.com/SlvCtrlPlus/doc)
+- [SlvCtrlPlus](https://github.com/SlvCtrlPlus): the original project and its [documentation](https://github.com/SlvCtrlPlus/slvctrlplus-doc)
 
 ## Licence
 
